@@ -497,16 +497,26 @@ anonymization notes.
 ## Citation
 
 ```bibtex
-@inproceedings{woo2026youra,
-  title={YouRA: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents},
-  author={Woo, Yoonkyu and Lee, Woojin and Huang, Jin-xia},
-  booktitle={Proceedings of AACL-IJCNLP 2026},
-  year={2026},
-  eprint={2610.01097},
-  archivePrefix={arXiv},
-  primaryClass={cs.AI},
-  url={https://arxiv.org/abs/2610.01097},
-  note={Yoonkyu Woo and Woojin Lee contributed equally}
+@inproceedings{woo-etal-2026-youra,
+    title = "{Y}ou{RA}: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents",
+    author = "Woo, Yoonkyu  and
+      Lee, Woojin  and
+      Huang, Jin-Xia",
+    editor = "Zhang, Yue  and
+      Xu, Ruifeng  and
+      Purwarianti, Ayu  and
+      Rong, Tong  and
+      Suzuki, Jun",
+    booktitle = "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the {A}sia-Pacific Chapter of the {A}ssociation for {C}omputational {L}inguistics (Volume 2: Short Papers)",
+    month = nov,
+    year = "2026",
+    address = "Hengqin, China",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.aacl-short.26/",
+    doi = "10.18653/2026.aacl-short.26",
+    pages = "355--375",
+    ISBN = "979-8-89176-440-8",
+    abstract = "End-to-end research agents can now produce complete scientific papers, yet manuscript claims often diverge from executed experiments. This gap is structural: research state, failure histories, and claim{--}evidence alignment are not maintained as persistent, verifiable state across long-horizon pipelines. We present YouRA (Your Research Agent), an architecture for stateful, evidence-traceable autonomous research. YouRA preserves research state, execution evidence, and failure history across the research trajectory by integrating three components: a Verification State Architecture (VSA) that tracks hypotheses, gates, and evidence pointers; an Independent Controller that turns state and reflection records into lifecycle, recovery, and debate/review control while separating control from execution; and Stateful Reflection that logs failures as structured lessons and routes recovery through bounded repair, redesign, or reset. On MLR-Bench{'}s predefined ten-task end-to-end subset, YouRA improves over both MLR-Agent and AI Scientist V2 on scalar Overall across all three matched backbones. An automated diagnostic using MLR-Bench{'}s hallucination taxonomy reports intersection/union counts for four fact-based failure types, and data-provenance diagnostic shows more real-data-based outputs. Ablating each of the four components (the VSA, the Independent Controller, MCP tool access, and reflection-guided recovery) supports their separable contributions. Removing either core-state component drops YouRA below the full system. Code: https://github.com/PrayPrey/Your-Research-Agent."
 }
 ```
 
