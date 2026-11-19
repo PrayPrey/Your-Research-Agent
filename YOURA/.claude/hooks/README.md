@@ -460,6 +460,8 @@ Claude CLI exits
     -> stop when passed=true
 ```
 
+State-file format guard: `verify_and_write_json()` first calls `ensure_state_loadable()`. When `verification_state.yaml` no longer parses (or the document is duplicated), one format-only `claude -p` session repairs the syntax; if it still does not load, the rolling `verification_state.yaml.bak_lastgood` snapshot (refreshed on every loadable check) is restored. Schema drift that still parses (a `hypotheses` list, non-standard statuses, `dependencies` instead of `prerequisites`) is rebuilt separately by `_normalize_hypotheses_schema()` in `run_hypothesis_loop.py`. Self-check without an LLM call: `python3 .claude/hooks/test_state_guard.py`.
+
 Phase stdout formats:
 
 | Phase | stdout Last Line | Purpose |

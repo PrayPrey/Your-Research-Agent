@@ -713,6 +713,106 @@ _PHASE_CHECKS = {
 # Public API
 # ============================================================
 
+def _state_file_broken(vs_path: Path) -> str:
+    """Sensor: is verification_state.yaml loadable at all?
+
+    Missing file returns "" — phases before 2B legitimately have no state
+    file. Flags only what breaks every downstream reader: unparseable YAML
+    and whole-document duplication. Schema drift that still parses (a
+    'hypotheses' list, a metadata-style sub_hypotheses block, non-standard
+    statuses) is NOT flagged here: _check_verification_state_schema() sends
+    Phase 2B back to regenerate it, and run_hypothesis_loop.py
+    _normalize_hypotheses_schema() rebuilds it deterministically.
+    """
+    import re as _re
+    if not vs_path.exists():
+        return ""
+    try:
+        raw = vs_path.read_text(encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        return f"unreadable: {e}"
+    if len(_re.findall(r"(?m)^sub_hypotheses\s*:", raw)) > 1:
+        return "top-level sub_hypotheses duplicated"
+    try:
+        import yaml as _yaml
+        data = _yaml.safe_load(raw)
+    except Exception as e:  # noqa: BLE001
+        return f"yaml parse error: {e}"
+    if not isinstance(data, dict):
+        return "parsed but not a YAML mapping"
+    return ""
+
+
+def ensure_state_loadable(research_folder: str, label: str = "") -> str:
+    """Format guard for verification_state.yaml, run BEFORE the phase checks
+    (and the retry / mock-detection machinery after them) read the state file.
+
+    - loadable     -> refresh the rolling .bak_lastgood snapshot
+    - broken       -> one `claude -p` FORMAT-ONLY fix session (same model /
+                      effort / thinking config as every phase session), recheck
+    - still broken -> restore .bak_lastgood when available
+    Returns "" when fine/fixed/restored, else the remaining problem string.
+    Fail-open: never raises; a leftover problem makes the phase checks fail
+    loudly, which the existing retry machinery already handles.
+    """
+    import shutil as _shutil
+    import subprocess
+    import sys
+    import tempfile
+    try:
+        # absolute: the fixer session runs from a neutral cwd
+        vs = (Path(research_folder) / "verification_state.yaml").resolve()
+        lastgood = vs.with_name(vs.name + ".bak_lastgood")
+        broken = _state_file_broken(vs)
+        if not broken:
+            if vs.exists():
+                try:
+                    _shutil.copy2(vs, lastgood)
+                except Exception:
+                    pass
+            return ""
+        print(f"[state-guard{label}] {broken} — invoking format-only fixer", file=sys.stderr)
+        prompt = (
+            f"The file {vs} is corrupted as YAML (detected problem: {broken}). "
+            "Fix the FORMAT ONLY so it becomes exactly ONE valid YAML document:\n"
+            "- repair syntax errors;\n"
+            "- if the document or a top-level section is accidentally duplicated, keep the "
+            "NEWEST copy and delete the duplicate;\n"
+            "- preserve every key and value otherwise — do NOT change content values, do NOT "
+            "add or remove hypothesis entries, do NOT read any other file.\n"
+            "When done, print one final line: FORMAT_FIXED <what was wrong>."
+        )
+        claude_cli = Path.home() / ".local" / "bin" / "claude"
+        cli = claude_cli if claude_cli.exists() else Path("claude")
+        try:
+            # neutral cwd: the project's Stop hook must not drive this session
+            subprocess.run(build_claude_cmd(cli, prompt, extra_flags=["--add-dir", str(vs.parent)]),
+                           capture_output=True, text=True, timeout=600,
+                           env=apply_claude_env(dict(os.environ)),
+                           cwd=tempfile.mkdtemp(prefix="youra_fmt_"))
+        except Exception as e:  # noqa: BLE001 — timeout / CLI missing: fall through to the snapshot
+            print(f"[state-guard{label}] fixer session failed: {e}", file=sys.stderr)
+        broken = _state_file_broken(vs)
+        if not broken:
+            try:
+                _shutil.copy2(vs, lastgood)
+            except Exception:
+                pass
+            print(f"[state-guard{label}] format fixed", file=sys.stderr)
+            return ""
+        if lastgood.exists():
+            _shutil.copy2(lastgood, vs)
+            if not _state_file_broken(vs):
+                print(f"[state-guard{label}] fixer failed — restored last-good snapshot",
+                      file=sys.stderr)
+                return ""
+        print(f"[state-guard{label}] STILL BROKEN: {broken}", file=sys.stderr)
+        return broken
+    except Exception as e:  # noqa: BLE001
+        print(f"[state-guard{label}] guard error (fail-open): {e}", file=sys.stderr)
+        return ""
+
+
 def verify_and_write_json(
     phase: str,
     research_folder: Optional[str],
@@ -729,6 +829,11 @@ def verify_and_write_json(
     Called by each run_phase*.py just before sys.exit().
     """
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    # Format guard FIRST: every check below (and the retry / mock-detection
+    # machinery after us) reads verification_state.yaml — repair or restore it
+    # before anything consumes it. No-op when the file is fine or absent.
+    if research_folder:
+        ensure_state_loadable(research_folder, f" {phase}")
     json_key = f"{phase}_{hypothesis_id}" if hypothesis_id else phase
     out_path = CACHE_DIR / f"{json_key}_output_verify.json"
 
