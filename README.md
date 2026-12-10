@@ -520,6 +520,19 @@ anonymization notes.
 }
 ```
 
+## Reference
+
+If you use, modify, or redistribute this project, please credit **[ETRI (Electronics and Telecommunications Research Institute)](https://www.etri.re.kr/)**
+and include a link to the original repository: [PrayPrey/Your-Research-Agent](https://github.com/PrayPrey/Your-Research-Agent).
+
+Suggested wording:
+
+> This work is based on [YouRA](https://github.com/PrayPrey/Your-Research-Agent),
+> developed with [ETRI (Electronics and Telecommunications Research Institute)](https://www.etri.re.kr/).
+
+Third-party components (MLR-Bench tasks, reference papers, datasets) remain under their original licenses.
+
+
 ## License
 
 This repository is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). MLR-Bench tasks, reference papers, datasets, and starter code remain under their original upstream licenses; generated artifacts (papers, code, and logs under `results/`) are released under the same terms as this repository and inherit applicable upstream obligations.
