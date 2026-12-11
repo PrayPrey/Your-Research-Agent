@@ -459,8 +459,10 @@ Timeout: {self.timeout}"""
             "notebook_cell_execution", kind=SpanKind.INTERNAL, context=context
         ) as span:
             try:
-                # Add code as span attribute
-                span.set_attribute("code", code)
+                # Record code length by default; only attach raw code when explicitly enabled
+                span.set_attribute("code_length", len(code))
+                if os.getenv("MLRBENCH_TRACE_CODE", "").lower() in ("1", "true", "yes"):
+                    span.set_attribute("code", code)
                 span.set_attribute("cell_index", len(self.nb.cells))
 
                 self.nb.cells.append(new_code_cell(code))

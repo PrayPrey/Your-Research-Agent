@@ -34,6 +34,7 @@ Author: Anonymous
 
 import json
 import os
+import re
 import sys
 import time
 import glob
@@ -101,6 +102,22 @@ def load_active_phase() -> Optional[Dict[str, Any]]:
 # ============================================================
 # Phase Config Loading
 # ============================================================
+def _sanitize_phase_name(phase: Any) -> Optional[str]:
+    """Ensure phase identifier is a safe single path token (no traversal)."""
+    if not isinstance(phase, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", phase):
+        return None
+    return phase
+
+
+def _is_within(path: Path, *roots: Path) -> bool:
+    """Return True if path resolves inside any of the given root directories."""
+    try:
+        resolved = path.resolve()
+        return any(resolved.is_relative_to(r.resolve()) for r in roots if r)
+    except Exception:
+        return False
+
+
 def load_phase_config(config_path: str) -> Optional[Dict[str, Any]]:
     """
     Load phase-specific YAML config file.
@@ -111,7 +128,14 @@ def load_phase_config(config_path: str) -> Optional[Dict[str, Any]]:
         log("PyYAML not installed")
         return None
 
+    if not config_path:
+        log("Empty phase config path")
+        return None
+
     config_file = Path(config_path)
+    if not _is_within(config_file, SCRIPT_DIR, PROJECT_DIR):
+        log(f"Rejected phase config outside allowed directories: {config_path}")
+        return None
     if not config_file.exists():
         log(f"Phase config not found: {config_path}")
         return None
@@ -517,7 +541,10 @@ def main(hook_info: Dict[str, Any] = None):
         output_decision("approve", "[PHASE-RESPONDER] No active phase")
         return
 
-    phase = phase_info.get("phase", "unknown")
+    phase = _sanitize_phase_name(phase_info.get("phase", ""))
+    if phase is None:
+        output_decision("approve", "[PHASE-RESPONDER] Invalid phase identifier")
+        return
     config_path = phase_info.get("config_file", "")
     session_key = phase_info.get("started_at", "")
 
@@ -546,10 +573,12 @@ def main(hook_info: Dict[str, Any] = None):
         output_decision("approve", f"[PHASE-RESPONDER] Phase {phase} disabled in config")
         return
 
-    # Initialize logger
+    # Initialize logger (strictly bounded under CACHE_DIR)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     debug_config = config.get("debug", {})
-    log_file = CACHE_DIR / debug_config.get("log_file", f"{phase}_auto_responder.log")
+    default_log = CACHE_DIR / f"{phase}_auto_responder.log"
+    candidate_log = CACHE_DIR / str(debug_config.get("log_file", default_log.name))
+    log_file = candidate_log if _is_within(candidate_log, CACHE_DIR) else default_log
     logger = Logger(log_file, debug_config.get("verbose", True))
 
     log("=" * 60)

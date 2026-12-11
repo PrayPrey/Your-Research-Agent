@@ -996,6 +996,50 @@ SECTION_MAP = {
 }
 
 
+_DANGEROUS_TEX_CMD_RE = re.compile(
+    r'\\(?:input|include|openin|openout|write|read|catcode|newwrite|immediate|usepackage|documentclass)\b',
+    re.IGNORECASE,
+)
+
+
+def _sanitize_section_key(raw_key: str) -> str:
+    """Sanitize a section key into a safe filename stem (no path traversal)."""
+    cleaned = re.sub(r'[^a-z0-9_]+', '_', raw_key.lower()).strip('_')
+    return cleaned or 'section'
+
+
+_LATEX_TITLE_ESCAPE_MAP = {
+    '\\': r'\textbackslash{}',
+    '{': r'\{',
+    '}': r'\}',
+    '%': r'\%',
+    '#': r'\#',
+    '&': r'\&',
+    '_': r'\_',
+    '~': r'\textasciitilde{}',
+    '^': r'\textasciicircum{}',
+}
+_LATEX_TITLE_ESCAPE_RE = re.compile(r'[\\{}%#&_~^]')
+
+
+def _sanitize_latex_title(text: str) -> str:
+    """Escape LaTeX special characters in a title while preserving inline $...$ math
+    and neutralizing dangerous TeX I/O primitives."""
+    def _escape_plain(seg: str) -> str:
+        return _LATEX_TITLE_ESCAPE_RE.sub(lambda m: _LATEX_TITLE_ESCAPE_MAP[m.group(0)], seg)
+
+    # Split on inline math $...$ (non-greedy, no unescaped newline)
+    parts = re.split(r'(\$[^$\n]+\$)', text)
+    out = []
+    for part in parts:
+        if len(part) >= 2 and part.startswith('$') and part.endswith('$'):
+            # Neutralize dangerous TeX commands even inside inline math
+            out.append(_DANGEROUS_TEX_CMD_RE.sub(lambda m: m.group(0)[1:], part))
+        else:
+            out.append(_escape_plain(part))
+    return ''.join(out)
+
+
 def split_into_sections(paper_md):
     """Split paper into sections based on ## headers."""
     lines = paper_md.split('\n')
@@ -1021,7 +1065,8 @@ def split_into_sections(paper_md):
     for idx, (start, name) in enumerate(section_starts):
         end = section_starts[idx + 1][0] if idx + 1 < len(section_starts) else len(lines)
         content = '\n'.join(lines[start + 1:end])
-        key = SECTION_MAP.get(name.lower(), name.lower().replace(' ', '_'))
+        raw_key = SECTION_MAP.get(name.lower(), name.lower().replace(' ', '_'))
+        key = _sanitize_section_key(raw_key)
         sections[key] = content
 
     return title, sections
@@ -1161,19 +1206,29 @@ def _ensure_icml_style(output_dir, placeholder_max=1024):
             except OSError:
                 pass
 
+    MAX_KIT_BYTES = 20 * 1024 * 1024        # 20 MB download cap
+    MAX_STYLE_FILE_BYTES = 2 * 1024 * 1024  # 2 MB per extracted style file
+
     for url in _ICML2025_KIT_URLS:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "md_to_pdf"})
             with urllib.request.urlopen(req, timeout=20) as resp:
-                blob = resp.read()
+                blob = resp.read(MAX_KIT_BYTES + 1)
+            if len(blob) > MAX_KIT_BYTES:
+                raise ValueError(f"ICML style archive exceeds {MAX_KIT_BYTES} bytes")
             with zipfile.ZipFile(io.BytesIO(blob)) as zf:
-                for member in zf.namelist():
-                    base = os.path.basename(member)
+                for info in zf.infolist():
+                    base = os.path.basename(info.filename)
                     if base in ('icml2025.sty', 'icml2025.bst'):
-                        with zf.open(member) as src, \
-                             open(os.path.join(output_dir, base), 'wb') as dst:
-                            dst.write(src.read())
-            if _is_real('icml2025.sty') and _is_real('icml2025.bst'):
+                        if info.file_size > MAX_STYLE_FILE_BYTES:
+                            continue
+                        with zf.open(info) as src:
+                            data = src.read(MAX_STYLE_FILE_BYTES + 1)
+                        if len(data) > MAX_STYLE_FILE_BYTES:
+                            continue
+                        with open(os.path.join(output_dir, base), 'wb') as dst:
+                            dst.write(data)
+            if _is_real_sty(sty_path) and _is_real_bst(bst_path):
                 print(f"    Downloaded ICML 2025 style files from {url}")
                 return
         except Exception as e:  # noqa: BLE001
@@ -1203,15 +1258,19 @@ def generate_latex_project(md_path, output_dir, figures_dir=None, bib_path=None,
     print(f"  Title: {title}")
     print(f"  Found {len(sections)} sections: {list(sections.keys())}")
 
-    # Write section .tex files
+    # Write section .tex files (strictly bounded under sections/)
+    sections_root = Path(output_dir, 'sections').resolve()
     for section_name, content in sections.items():
         if section_name == 'references':
             continue
+        safe_section = _sanitize_section_key(section_name)
         latex_content = convert_markdown_to_latex(content)
-        tex_path = os.path.join(output_dir, 'sections', f'{section_name}.tex')
+        tex_path = (sections_root / f'{safe_section}.tex').resolve()
+        if not tex_path.is_relative_to(sections_root):
+            raise ValueError(f"Unsafe section output path: {tex_path}")
         with open(tex_path, 'w', encoding='utf-8') as f:
             f.write(latex_content)
-        print(f"    Created sections/{section_name}.tex")
+        print(f"    Created sections/{safe_section}.tex")
 
     # Ensure all expected section files exist (empty if missing)
     expected = ['abstract', 'introduction', 'related_work', 'methodology',
@@ -1224,7 +1283,9 @@ def generate_latex_project(md_path, output_dir, figures_dir=None, bib_path=None,
             print(f"    Created empty sections/{sec}.tex (not in source)")
 
     # Generate main.tex
-    main_tex = MAIN_TEX_TEMPLATE.format(title=title, short_title=short_title)
+    safe_title = _sanitize_latex_title(title)
+    safe_short_title = _sanitize_latex_title(short_title)
+    main_tex = MAIN_TEX_TEMPLATE.format(title=safe_title, short_title=safe_short_title)
     with open(os.path.join(output_dir, 'main.tex'), 'w', encoding='utf-8') as f:
         f.write(main_tex)
     print(f"    Created main.tex")
@@ -1304,8 +1365,8 @@ def generate_latex_project(md_path, output_dir, figures_dir=None, bib_path=None,
 
 def _run_xelatex_passes(output_dir):
     """Run xelatex+bibtex+xelatex+xelatex. Return (rc_of_last, stdout)."""
-    pdflatex_cmd = ['xelatex', '-interaction=nonstopmode', '-halt-on-error',
-                    '-file-line-error', 'main.tex']
+    pdflatex_cmd = ['xelatex', '-no-shell-escape', '-interaction=nonstopmode',
+                    '-halt-on-error', '-file-line-error', 'main.tex']
     bibtex_cmd = ['bibtex', 'main']
     try:
         r1 = subprocess.run(pdflatex_cmd, cwd=output_dir, capture_output=True,
