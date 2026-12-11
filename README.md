@@ -1,6 +1,6 @@
 # YouRA: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents
 
-> AACL-IJCNLP 2026 (Main) · [arXiv:2610.01097](https://arxiv.org/abs/2610.01097)
+> AACL-IJCNLP 2026 (Main) · [arXiv:2610.01097](https://arxiv.org/abs/2610.01097) · Developed at [ETRI](https://www.etri.re.kr/eng/main/main.etri)
 
 ## Abstract
 
@@ -496,6 +496,10 @@ anonymization notes.
 
 ## Citation
 
+If you use YouRA in your research, or reuse or redistribute this codebase, please cite our paper and credit the repository ([PrayPrey/Your-Research-Agent](https://github.com/PrayPrey/Your-Research-Agent)).
+
+Yoonkyu Woo\*, Woojin Lee\* (equal contribution), and Jin-Xia Huang. 2026. *YouRA: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents*. In *Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (AACL-IJCNLP 2026)*, Hengqin, China. Association for Computational Linguistics. [arXiv:2610.01097](https://arxiv.org/abs/2610.01097)
+
 ```bibtex
 @inproceedings{woo-etal-2026-youra,
     title = "{Y}ou{RA}: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents",
@@ -507,32 +511,18 @@ anonymization notes.
       Purwarianti, Ayu  and
       Rong, Tong  and
       Suzuki, Jun",
-    booktitle = "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the {A}sia-Pacific Chapter of the {A}ssociation for {C}omputational {L}inguistics (Volume 2: Short Papers)",
+    booktitle = "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the {A}sia-Pacific Chapter of the {A}ssociation for {C}omputational {L}inguistics",
     month = nov,
     year = "2026",
     address = "Hengqin, China",
     publisher = "Association for Computational Linguistics",
-    url = "https://aclanthology.org/2026.aacl-short.26/",
-    doi = "10.18653/2026.aacl-short.26",
-    pages = "355--375",
-    ISBN = "979-8-89176-440-8",
     abstract = "End-to-end research agents can now produce complete scientific papers, yet manuscript claims often diverge from executed experiments. This gap is structural: research state, failure histories, and claim{--}evidence alignment are not maintained as persistent, verifiable state across long-horizon pipelines. We present YouRA (Your Research Agent), an architecture for stateful, evidence-traceable autonomous research. YouRA preserves research state, execution evidence, and failure history across the research trajectory by integrating three components: a Verification State Architecture (VSA) that tracks hypotheses, gates, and evidence pointers; an Independent Controller that turns state and reflection records into lifecycle, recovery, and debate/review control while separating control from execution; and Stateful Reflection that logs failures as structured lessons and routes recovery through bounded repair, redesign, or reset. On MLR-Bench{'}s predefined ten-task end-to-end subset, YouRA improves over both MLR-Agent and AI Scientist V2 on scalar Overall across all three matched backbones. An automated diagnostic using MLR-Bench{'}s hallucination taxonomy reports intersection/union counts for four fact-based failure types, and data-provenance diagnostic shows more real-data-based outputs. Ablating each of the four components (the VSA, the Independent Controller, MCP tool access, and reflection-guided recovery) supports their separable contributions. Removing either core-state component drops YouRA below the full system. Code: https://github.com/PrayPrey/Your-Research-Agent."
 }
 ```
 
-## Reference
+## License and Terms of Use
 
-If you use, modify, or redistribute this project, please credit **[ETRI (Electronics and Telecommunications Research Institute)](https://www.etri.re.kr/)**
-and include a link to the original repository: [PrayPrey/Your-Research-Agent](https://github.com/PrayPrey/Your-Research-Agent).
+This repository was developed by Yoonkyu Woo, Woojin Lee, and Jin-Xia Huang at the [Electronics and Telecommunications Research Institute (ETRI)](https://www.etri.re.kr/eng/main/main.etri) and is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). MLR-Bench tasks, reference papers, datasets, and starter code remain under their original upstream licenses; generated artifacts (papers, code, and logs under `results/`) are released under the same terms as this repository and inherit applicable upstream obligations.
 
-Suggested wording:
-
-> This work is based on [YouRA](https://github.com/PrayPrey/Your-Research-Agent),
-> developed with [ETRI (Electronics and Telecommunications Research Institute)](https://www.etri.re.kr/).
-
-Third-party components (MLR-Bench tasks, reference papers, datasets) remain under their original licenses.
-
-
-## License
-
-This repository is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). MLR-Bench tasks, reference papers, datasets, and starter code remain under their original upstream licenses; generated artifacts (papers, code, and logs under `results/`) are released under the same terms as this repository and inherit applicable upstream obligations.
+- **Non-Commercial Use & Redistribution:** Permitted for noncommercial, academic, and public research purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Any redistribution must retain the license text (or its URL) and the `Required Notice:` line in [`NOTICE`](NOTICE), and should credit this repository (`https://github.com/PrayPrey/Your-Research-Agent`) and cite the YouRA paper above.
+- **Disclaimer:** This software and any generated artifacts are provided **"as is"**, without warranty of any kind, express or implied. Neither the authors nor ETRI shall be liable for any claim, damages, or other liability arising from the use, redistribution, or outcomes of this software (see the *No Liability* section of [LICENSE.md](LICENSE.md)).
