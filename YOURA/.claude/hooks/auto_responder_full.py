@@ -1097,15 +1097,14 @@ def extract_baseline_checkpoint_fields(file_path: str) -> str:
 # API Key Loading
 # ============================================================
 def load_api_key(project_dir: str, env_var_name: str) -> Optional[str]:
-    """Load a single API key from .env files or environment without overwriting
-    unrelated environment variables (e.g. PATH, HTTPS_PROXY)."""
+    """Load API key from environment or .env file."""
     try:
-        from dotenv import dotenv_values
+        from dotenv import load_dotenv
     except ImportError:
         log("WARNING: python-dotenv not installed")
         return os.getenv(env_var_name)
 
-    # Try reading only env_var_name from .env files in priority order
+    # Try loading .env from multiple locations
     env_paths = [
         Path(project_dir) / ".env",
         SCRIPT_DIR.parent.parent / ".env",
@@ -1115,20 +1114,13 @@ def load_api_key(project_dir: str, env_var_name: str) -> Optional[str]:
 
     for env_path in env_paths:
         if env_path.exists():
-            try:
-                values = dotenv_values(env_path)
-            except Exception as e:
-                log(f"Failed to parse .env at {env_path}: {e}")
-                continue
-            val = values.get(env_var_name)
-            if val:
-                log(f"Loaded {env_var_name} from {env_path}")
-                return val
+            load_dotenv(env_path, override=True)
+            log(f"Loaded .env from {env_path}")
             break
 
     api_key = os.getenv(env_var_name)
     if api_key:
-        log("API key loaded successfully from environment")
+        log("API key loaded successfully")
     else:
         log(f"No {env_var_name} found in environment")
     return api_key
