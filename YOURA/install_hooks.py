@@ -287,7 +287,7 @@ def update_auto_responder_config(config_path: Path, prompts_dir: Path) -> None:
     new_line = f'prompts_dir: "{prompts_dir}"'
     pattern = r"(?m)^prompts_dir:\s*.*$"
     if re.search(pattern, text):
-        text = re.sub(pattern, new_line, text, count=1)
+        text = re.sub(pattern, lambda _: new_line, text, count=1)
     else:
         text = text.rstrip() + "\n\n" + new_line + "\n"
     config_path.write_text(text, encoding="utf-8")
