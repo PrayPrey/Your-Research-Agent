@@ -1,6 +1,7 @@
 # YouRA: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents
 
 > AACL-IJCNLP 2026 (Main) · [arXiv:2610.01097](https://arxiv.org/abs/2610.01097) · Developed at [ETRI](https://www.etri.re.kr/eng/main/main.etri)
+> YouRA is slated to be integrated into **Science AI-Lab** as a specialized agent. Science AI-Lab is currently under development by [NAIS (국가과학AI연구센터)](https://www.nst.re.kr/nais/index.do).
 
 ## Abstract
 
